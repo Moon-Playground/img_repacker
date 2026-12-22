@@ -1,0 +1,12 @@
+[submodule "avb"]
+	path = avb
+	url = https://android.googlesource.com/platform/external/avb
+	branch = android-17.0.0_r1
+[submodule "libufdt"]
+	path = libufdt
+	url = https://android.googlesource.com/platform/system/libufdt
+	branch = android-17.0.0_r1
+[submodule "mkbootimg"]
+	path = mkbootimg
+	url = https://android.googlesource.com/platform/system/tools/mkbootimg
+	branch = android-17.0.0_r1
