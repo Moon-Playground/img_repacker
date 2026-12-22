@@ -5,6 +5,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MKBOOTIMG_DIR="${SCRIPT_DIR}/mkbootimg"
 
+AVBTOOL_CMD=()
+if [ -f "${SCRIPT_DIR}/avb/avbtool.py" ]; then
+    AVBTOOL_CMD=(python3 "${SCRIPT_DIR}/avb/avbtool.py")
+elif command -v avbtool >/dev/null 2>&1; then
+    AVBTOOL_CMD=(avbtool)
+fi
+
 VENDOR_BOOT="${1:-vendor_boot.img}"
 WORK_DIR="${2:-work_vendor_ramdisk}"
 
@@ -20,8 +27,8 @@ mkdir -p "$WORK_DIR/extracted_img"
 mkdir -p "$WORK_DIR/ramdisk_root"
 
 # Check and extract AVB footer metadata if present
-if command -v avbtool >/dev/null 2>&1; then
-    if avbtool info_image --image "$VENDOR_BOOT" > "$WORK_DIR/avb_info.txt" 2>/dev/null; then
+if [ ${#AVBTOOL_CMD[@]} -gt 0 ]; then
+    if "${AVBTOOL_CMD[@]}" info_image --image "$VENDOR_BOOT" > "$WORK_DIR/avb_info.txt" 2>/dev/null; then
         echo "    Detected AVB footer on $VENDOR_BOOT. Saving AVB parameters..."
         python3 -c "
 import sys, re

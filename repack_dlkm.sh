@@ -3,6 +3,13 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+AVBTOOL_CMD=()
+if [ -f "${SCRIPT_DIR}/avb/avbtool.py" ]; then
+    AVBTOOL_CMD=(python3 "${SCRIPT_DIR}/avb/avbtool.py")
+elif command -v avbtool >/dev/null 2>&1; then
+    AVBTOOL_CMD=(avbtool)
+fi
+
 OUTPUT_IMG="${1:-vendor_dlkm_new.img}"
 WORK_DIR="${2:-work_dlkm}"
 REQUESTED_SIZE="${3:-auto}"
@@ -35,6 +42,8 @@ ref_dir = os.path.abspath('$WORK_DIR/ref_clean')
 requested_size = '$REQUESTED_SIZE'.strip().lower()
 
 # 1. Clean reference extraction from pristine raw_fs.img
+avbtool_cmd = sys.argv[1:]
+
 if os.path.exists(ref_dir):
     shutil.rmtree(ref_dir)
 os.makedirs(ref_dir, exist_ok=True)
@@ -66,6 +75,8 @@ for dirpath, dirnames, filenames in os.walk(ref_dir):
         host_p = os.path.join(root_dir, rel)
         if not os.path.exists(host_p):
             deleted_files.append('/' + rel)
+
+avbtool_cmd = sys.argv[1:]
 
 if os.path.exists(ref_dir):
     shutil.rmtree(ref_dir)
@@ -127,7 +138,7 @@ else:
         # Iteratively find partition size P whose calc_max_image_size >= target_fs_bytes
         p_cand = target_fs_bytes
         while True:
-            max_fs = int(subprocess.check_output(['avbtool', 'add_hashtree_footer', '--calc_max_image_size', '--partition_size', str(p_cand), '--do_not_generate_fec']).decode().strip())
+            max_fs = int(subprocess.check_output(avbtool_cmd + ['add_hashtree_footer', '--calc_max_image_size', '--partition_size', str(p_cand), '--do_not_generate_fec']).decode().strip())
             if max_fs >= target_fs_bytes:
                 target_part_size = p_cand
                 break
@@ -145,7 +156,7 @@ if not changed_files and not deleted_files and not needs_resize:
 # 3. Perform resize if needed
 if needs_resize:
     print(f'    Dynamic resize: Expanding partition to {target_part_size / 1024 / 1024:.2f} MB...')
-    max_fs = int(subprocess.check_output(['avbtool', 'add_hashtree_footer', '--calc_max_image_size', '--partition_size', str(target_part_size), '--do_not_generate_fec']).decode().strip())
+    max_fs = int(subprocess.check_output(avbtool_cmd + ['add_hashtree_footer', '--calc_max_image_size', '--partition_size', str(target_part_size), '--do_not_generate_fec']).decode().strip())
     with open(fs_img, 'a') as f:
         f.truncate(max_fs)
     subprocess.run(['resize2fs', fs_img], check=True, stdout=subprocess.DEVNULL)
@@ -193,14 +204,16 @@ if changed_files or deleted_files:
         print('Filesystem may still be out of space. Try specifying a larger partition size (e.g. 64M).')
         sys.exit(1)
     print('    All file writes verified: 100% byte integrity confirmed!')
-"
+" "${AVBTOOL_CMD[@]}"
 
 cp "$RAW_REPACK" "$OUTPUT_IMG"
 
 echo "==> Step 2: Applying AVB hashtree footer..."
-if [ -f "$WORK_DIR/avb_params.env" ] && command -v avbtool >/dev/null 2>&1; then
+if [ -f "$WORK_DIR/avb_params.env" ] && [ ${#AVBTOOL_CMD[@]} -gt 0 ]; then
     python3 -c "
-import subprocess, os
+import subprocess, os, sys
+
+avbtool_cmd = sys.argv[1:]
 
 params = {}
 props = []
@@ -228,8 +241,8 @@ hash_algo = params.get('HASH_ALGORITHM', 'sha1')
 salt = params.get('SALT')
 
 if part_size and part_name:
-    cmd = [
-        'avbtool', 'add_hashtree_footer',
+    cmd = avbtool_cmd + [
+        'add_hashtree_footer',
         '--image', '$OUTPUT_IMG',
         '--partition_size', str(part_size),
         '--partition_name', part_name,
@@ -245,7 +258,7 @@ if part_size and part_name:
     res = subprocess.run(cmd)
     if res.returncode != 0:
         raise RuntimeError('avbtool failed to add hashtree footer')
-"
+" "${AVBTOOL_CMD[@]}"
 fi
 
 echo ""

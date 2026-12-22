@@ -5,6 +5,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MKBOOTIMG_DIR="${SCRIPT_DIR}/mkbootimg"
 
+AVBTOOL_CMD=()
+if [ -f "${SCRIPT_DIR}/avb/avbtool.py" ]; then
+    AVBTOOL_CMD=(python3 "${SCRIPT_DIR}/avb/avbtool.py")
+elif command -v avbtool >/dev/null 2>&1; then
+    AVBTOOL_CMD=(avbtool)
+fi
+
 OUTPUT_IMG="${1:-vendor_boot_new.img}"
 WORK_DIR="${2:-work_vendor_ramdisk}"
 
@@ -68,10 +75,12 @@ sys.exit(res.returncode)
 
 echo ""
 echo "==> Step 4: Checking AVB footer signing..."
-if [ -f "$WORK_DIR/avb_params.env" ] && command -v avbtool >/dev/null 2>&1; then
+if [ -f "$WORK_DIR/avb_params.env" ] && [ ${#AVBTOOL_CMD[@]} -gt 0 ]; then
     echo "    Re-applying AVB footer using saved parameters..."
     python3 -c "
-import subprocess, re
+import subprocess, re, sys
+
+avbtool_cmd = sys.argv[1:]
 
 params = {}
 props = []
@@ -91,8 +100,8 @@ part_name = params.get('PARTITION_NAME', 'vendor_boot')
 algo = params.get('ALGORITHM', 'NONE')
 hash_algo = params.get('HASH_ALGORITHM', 'sha256')
 
-cmd = [
-    'avbtool', 'add_hash_footer',
+cmd = avbtool_cmd + [
+    'add_hash_footer',
     '--image', '$OUTPUT_IMG',
     '--partition_size', part_size,
     '--partition_name', part_name,
@@ -106,7 +115,7 @@ print('Running:', ' '.join(cmd))
 res = subprocess.run(cmd)
 if res.returncode != 0:
     raise RuntimeError('avbtool failed to add hash footer')
-"
+" "${AVBTOOL_CMD[@]}"
 fi
 
 echo ""
