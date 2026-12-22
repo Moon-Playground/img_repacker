@@ -36,11 +36,12 @@ REPACKED_RAMDISK="$WORK_DIR/extracted_img/vendor_ramdisk"
 
 echo "==> Step 1: Packing $WORK_DIR/ramdisk_root into CPIO archive..."
 rm -f "$CPIO_FILE"
-cd "$WORK_DIR/ramdisk_root"
-# Ensure all directories have traverse permissions before running find
-chmod -R u+rwX . 2>/dev/null || true
-find . ! -name "." | LC_ALL=C sort | cpio -o -H newc -R 0:0 > "$CPIO_FILE"
-cd "$SCRIPT_DIR"
+(
+    cd "$WORK_DIR/ramdisk_root"
+    # Ensure all directories have traverse permissions before running find
+    chmod -R u+rwX . 2>/dev/null || true
+    find . ! -name "." | LC_ALL=C sort | cpio -o -H newc -R 0:0 > "$CPIO_FILE"
+)
 
 echo "==> Step 2: Compressing ramdisk using $COMPRESSION..."
 if [ "$COMPRESSION" = "lz4" ]; then
