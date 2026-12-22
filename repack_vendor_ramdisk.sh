@@ -29,7 +29,10 @@ if [ -f "$WORK_DIR/compression_format.txt" ]; then
     COMPRESSION=$(cat "$WORK_DIR/compression_format.txt")
 fi
 
-CPIO_FILE="$(pwd)/$WORK_DIR/vendor_ramdisk_new.cpio"
+case "$WORK_DIR" in
+    /*) CPIO_FILE="$WORK_DIR/vendor_ramdisk_new.cpio" ;;
+    *)  CPIO_FILE="$(pwd)/$WORK_DIR/vendor_ramdisk_new.cpio" ;;
+esac
 REPACKED_RAMDISK="$WORK_DIR/extracted_img/vendor_ramdisk"
 
 echo "==> Step 1: Packing $WORK_DIR/ramdisk_root into CPIO archive..."

@@ -72,7 +72,10 @@ fi
 echo "==> Step 2: Detecting ramdisk compression format..."
 MAGIC=$(head -c 4 "$RAMDISK_FILE" | xxd -p 2>/dev/null || python3 -c "print(open('$RAMDISK_FILE', 'rb').read(4).hex())")
 
-CPIO_FILE="$(pwd)/$WORK_DIR/vendor_ramdisk.cpio"
+case "$WORK_DIR" in
+    /*) CPIO_FILE="$WORK_DIR/vendor_ramdisk.cpio" ;;
+    *)  CPIO_FILE="$(pwd)/$WORK_DIR/vendor_ramdisk.cpio" ;;
+esac
 
 if [ "$MAGIC" = "02214c18" ]; then
     echo "    Detected LZ4 legacy format ($MAGIC). Decompressing with lz4_legacy.py..."
