@@ -27,7 +27,7 @@ fi
 # ---------------------------------------------------------------------------
 # 2. Check required binaries
 # ---------------------------------------------------------------------------
-REQUIRED_CMDS=("python3" "cpio" "7z" "debugfs" "tune2fs" "resize2fs" "avbtool" "dtc")
+REQUIRED_CMDS=("python3" "cpio" "7z" "debugfs" "tune2fs" "resize2fs" "dtc")
 MISSING=()
 
 echo ""
@@ -157,8 +157,16 @@ else
 fi
 
 # avbtool version
-if avbtool version > /dev/null 2>&1; then
-    AVBTOOL_VER=$(avbtool version 2>&1 | head -1)
+if [ -f "$SCRIPT_DIR/avb/avbtool.py" ]; then
+    AVBTOOL_CMD=(python3 "$SCRIPT_DIR/avb/avbtool.py")
+elif command -v avbtool >/dev/null 2>&1; then
+    AVBTOOL_CMD=(avbtool)
+else
+    AVBTOOL_CMD=()
+fi
+
+if [ ${#AVBTOOL_CMD[@]} -gt 0 ] && "${AVBTOOL_CMD[@]}" version > /dev/null 2>&1; then
+    AVBTOOL_VER=$("${AVBTOOL_CMD[@]}" version 2>&1 | head -1)
     echo "    [OK]  avbtool: $AVBTOOL_VER"
 else
     echo "    [!!]  avbtool not working"
