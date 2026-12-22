@@ -8,8 +8,6 @@ MKBOOTIMG_DIR="${SCRIPT_DIR}/mkbootimg"
 AVBTOOL_CMD=()
 if [ -f "${SCRIPT_DIR}/avb/avbtool.py" ]; then
     AVBTOOL_CMD=(python3 "${SCRIPT_DIR}/avb/avbtool.py")
-elif command -v avbtool >/dev/null 2>&1; then
-    AVBTOOL_CMD=(avbtool)
 fi
 
 OUTPUT_IMG="${1:-vendor_boot_new.img}"

@@ -6,8 +6,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AVBTOOL_CMD=()
 if [ -f "${SCRIPT_DIR}/avb/avbtool.py" ]; then
     AVBTOOL_CMD=(python3 "${SCRIPT_DIR}/avb/avbtool.py")
-elif command -v avbtool >/dev/null 2>&1; then
-    AVBTOOL_CMD=(avbtool)
 fi
 
 OUTPUT_IMG="${1:-vendor_dlkm_new.img}"

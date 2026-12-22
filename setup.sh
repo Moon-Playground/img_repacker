@@ -55,8 +55,7 @@ if [ ${#MISSING[@]} -gt 0 ]; then
             ;;
         apt)
             sudo apt-get update
-            sudo apt-get install -y python3 cpio p7zip-full e2fsprogs liblz4-1 device-tree-compiler avbtool 2>/dev/null \
-                || sudo apt-get install -y python3 cpio p7zip-full e2fsprogs liblz4-1 device-tree-compiler
+            sudo apt-get install -y python3 cpio p7zip-full e2fsprogs liblz4-1 device-tree-compiler
             ;;
         pacman)
             sudo pacman -Syu --needed python cpio p7zip e2fsprogs android-tools lz4 dtc
@@ -68,7 +67,7 @@ if [ ${#MISSING[@]} -gt 0 ]; then
             echo "      - cpio"
             echo "      - p7zip / p7zip-plugins  (provides 7z)"
             echo "      - e2fsprogs              (debugfs, tune2fs, resize2fs)"
-            echo "      - android-tools          (avbtool, adb, fastboot)"
+            echo "      - android-tools          (adb, fastboot)"
             echo "      - liblz4 / lz4-libs      (liblz4.so.1 for Python ctypes)"
             echo "      - dtc / device-tree-compiler"
             ;;
@@ -159,8 +158,6 @@ fi
 # avbtool version
 if [ -f "$SCRIPT_DIR/avb/avbtool.py" ]; then
     AVBTOOL_CMD=(python3 "$SCRIPT_DIR/avb/avbtool.py")
-elif command -v avbtool >/dev/null 2>&1; then
-    AVBTOOL_CMD=(avbtool)
 else
     AVBTOOL_CMD=()
 fi

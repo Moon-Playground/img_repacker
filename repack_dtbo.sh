@@ -36,8 +36,6 @@ fi
 AVBTOOL_CMD=()
 if [ -f "${SCRIPT_DIR}/avb/avbtool.py" ]; then
     AVBTOOL_CMD=(python3 "${SCRIPT_DIR}/avb/avbtool.py")
-elif command -v avbtool >/dev/null 2>&1; then
-    AVBTOOL_CMD=(avbtool)
 fi
 
 mkdir -p "$WORK_DIR/dtb"
